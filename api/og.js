@@ -1,11 +1,21 @@
-import React from 'react';
 import { ImageResponse } from '@vercel/og';
 
 export const config = {
   runtime: 'edge',
 };
 
-const h = React.createElement;
+const h = (type, props = {}, ...children) => {
+  const flat = children.flat().filter((c) => c !== null && c !== undefined && c !== false);
+  return {
+    $$typeof: Symbol.for('react.element'),
+    type,
+    key: props.key || null,
+    props: {
+      ...props,
+      children: flat.length === 0 ? undefined : flat.length === 1 ? flat[0] : flat,
+    },
+  };
+};
 
 export default async function handler(request) {
   try {
@@ -23,11 +33,11 @@ export default async function handler(request) {
     let badgeText = '#115e59';
 
     if (isResult) {
-      if (numericScore >= 80) {
+      if (numericScore >= 85) {
         accent = '#15803d';
         badgeBg = '#dcfce7';
         badgeText = '#166534';
-      } else if (numericScore >= 50) {
+      } else if (numericScore >= 60) {
         accent = '#b45309';
         badgeBg = '#fef3c7';
         badgeText = '#92400e';
@@ -37,22 +47,6 @@ export default async function handler(request) {
         badgeText = '#991b1b';
       }
     }
-
-    const shieldIcon = h(
-      'svg',
-      {
-        key: 'svg',
-        width: '36',
-        height: '36',
-        viewBox: '0 0 24 24',
-        fill: 'none',
-        stroke: accent,
-        strokeWidth: '2.5',
-        strokeLinecap: 'round',
-        strokeLinejoin: 'round',
-      },
-      h('path', { d: 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z' })
-    );
 
     const card = h(
       'div',
@@ -65,141 +59,161 @@ export default async function handler(request) {
           justifyContent: 'space-between',
           backgroundColor: '#f8f5f0',
           padding: '56px',
-          fontFamily: 'sans-serif',
-          border: `16px solid ${accent}`,
+          borderWidth: 16,
+          borderStyle: 'solid',
+          borderColor: accent,
         },
       },
-      [
+      h(
+        'div',
+        {
+          style: {
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            width: '100%',
+          },
+        },
         h(
           'div',
           {
-            key: 'header',
             style: {
               display: 'flex',
-              justifyContent: 'space-between',
               alignItems: 'center',
-              width: '100%',
+              fontSize: 32,
+              fontWeight: 700,
+              color: '#0f172a',
             },
           },
-          [
-            h(
-              'div',
-              {
-                key: 'brand',
-                style: {
-                  fontSize: '30px',
-                  fontWeight: 'bold',
-                  color: '#0f172a',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '12px',
-                },
+          h(
+            'div',
+            {
+              style: {
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                width: 44,
+                height: 44,
+                borderRadius: 12,
+                backgroundColor: accent,
+                color: '#ffffff',
+                fontSize: 24,
+                fontWeight: 700,
+                marginRight: 14,
               },
-              [shieldIcon, h('span', { key: 't' }, 'Is That Really You?')]
-            ),
-            h(
-              'div',
-              {
-                key: 'poidh',
-                style: {
-                  backgroundColor: '#e2e8f0',
-                  color: '#334155',
-                  padding: '10px 22px',
-                  borderRadius: '999px',
-                  fontSize: '22px',
-                  fontWeight: 'bold',
-                  display: 'flex',
-                },
-              },
-              'poidh.xyz Bounty #1586'
-            ),
-          ]
+            },
+            '!'
+          ),
+          h('span', {}, 'Is That Really You?')
         ),
         h(
           'div',
           {
-            key: 'main',
             style: {
               display: 'flex',
-              flexDirection: 'column',
-              gap: '16px',
+              backgroundColor: '#e2e8f0',
+              color: '#334155',
+              padding: '10px 22px',
+              borderRadius: 999,
+              fontSize: 22,
+              fontWeight: 700,
             },
           },
-          [
-            h(
-              'div',
-              {
-                key: 'pill',
-                style: {
-                  backgroundColor: badgeBg,
-                  color: badgeText,
-                  padding: '10px 24px',
-                  borderRadius: '999px',
-                  fontSize: '26px',
-                  fontWeight: 'bold',
-                  alignSelf: 'flex-start',
-                  display: 'flex',
-                },
-              },
-              isResult ? `Rank: ${rank}` : 'Interactive AI Scam Detection Game'
-            ),
-            h(
-              'div',
-              {
-                key: 'headline',
-                style: {
-                  fontSize: isResult ? '74px' : '62px',
-                  fontWeight: 'bold',
-                  color: '#0f172a',
-                  lineHeight: 1.15,
-                  display: 'flex',
-                },
-              },
-              isResult
-                ? `Score: ${numericScore}% Safe`
-                : 'Can you spot AI voice clones, deepfakes & fake texts?'
-            ),
-            h(
-              'div',
-              {
-                key: 'sub',
-                style: {
-                  fontSize: '30px',
-                  color: '#475569',
-                  display: 'flex',
-                },
-              },
-              isResult
-                ? `Caught ${caught} of ${total} realistic digital deception traps.`
-                : 'Built to help everyday people & parents stay safe online.'
-            ),
-          ]
+          'poidh.xyz Bounty #1586'
+        )
+      ),
+      h(
+        'div',
+        {
+          style: {
+            display: 'flex',
+            flexDirection: 'column',
+          },
+        },
+        h(
+          'div',
+          {
+            style: {
+              display: 'flex',
+              alignSelf: 'flex-start',
+              backgroundColor: badgeBg,
+              color: badgeText,
+              padding: '10px 24px',
+              borderRadius: 999,
+              fontSize: 26,
+              fontWeight: 700,
+              marginBottom: 20,
+            },
+          },
+          isResult ? `Rank: ${rank}` : 'Interactive AI Scam Detection Game'
         ),
         h(
           'div',
           {
-            key: 'footer',
             style: {
               display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              borderTop: '2px solid #cbd5e1',
-              paddingTop: '24px',
-              fontSize: '24px',
+              fontSize: isResult ? 74 : 58,
+              fontWeight: 700,
+              color: '#0f172a',
+              lineHeight: 1.15,
+              marginBottom: 16,
+            },
+          },
+          isResult
+            ? `Score: ${numericScore}% Safe`
+            : 'Can you spot AI voice clones, deepfakes & fake texts?'
+        ),
+        h(
+          'div',
+          {
+            style: {
+              display: 'flex',
+              fontSize: 30,
               color: '#475569',
             },
           },
-          [
-            h('span', { key: 'l' }, 'Play free in your browser — no tech jargon'),
-            h('span', { key: 'r', style: { fontWeight: 'bold', color: accent } }, 'Try to beat my score ->'),
-          ]
-        ),
-      ]
+          isResult
+            ? `Handled ${caught} of ${total} everyday digital deception traps.`
+            : 'Built to help everyday people & parents stay safe online.'
+        )
+      ),
+      h(
+        'div',
+        {
+          style: {
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            borderTopWidth: 2,
+            borderTopStyle: 'solid',
+            borderTopColor: '#cbd5e1',
+            paddingTop: 24,
+            fontSize: 24,
+            color: '#475569',
+          },
+        },
+        h('span', {}, 'Play free in your browser - no tech jargon'),
+        h('span', { style: { fontWeight: 700, color: accent } }, 'Try to beat my score ->')
+      )
     );
 
-    return new ImageResponse(card, {
+    const img = new ImageResponse(card, {
       width: 1200,
       height: 630,
+    });
+
+    const buf = await img.arrayBuffer();
+    if (!buf || buf.byteLength === 0) {
+      throw new Error('Empty PNG buffer generated');
+    }
+
+    return new Response(buf, {
+      status: 200,
+      headers: {
+        'content-type': 'image/png',
+        'content-length': String(buf.byteLength),
+        'cache-control': 'public, max-age=3600, s-maxage=86400',
+      },
     });
   } catch (err) {
     return new Response(`OG Error: ${err.message}`, { status: 500 });
