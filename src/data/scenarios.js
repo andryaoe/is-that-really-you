@@ -1,6 +1,8 @@
 export const SCENARIOS = [
   {
     id: 'delivery-sms',
+    settingLabel: 'By the Front Door',
+    storyIntro: 'You are putting on your shoes by the front door when a delivery text buzzes your phone.',
     timeOfDay: '08:15 AM',
     phaseLabel: 'Morning • Text Message',
     channel: 'sms',
@@ -67,6 +69,8 @@ export const SCENARIOS = [
   },
   {
     id: 'clinic-legit',
+    settingLabel: 'Morning Study Desk',
+    storyIntro: 'Sipping morning coffee at your laptop desk, an appointment email chimes in.',
     timeOfDay: '10:40 AM',
     phaseLabel: 'Mid-Morning • Email',
     channel: 'email',
@@ -122,6 +126,8 @@ export const SCENARIOS = [
   },
   {
     id: 'deepfake-feed',
+    settingLabel: 'Living Room Sofa',
+    storyIntro: 'Relaxing on the sofa after lunch, a viral doctor giveaway video pops into your feed.',
     timeOfDay: '01:15 PM',
     phaseLabel: 'Afternoon • Social Video',
     channel: 'social',
@@ -184,6 +190,8 @@ export const SCENARIOS = [
   },
   {
     id: 'voice-clone',
+    settingLabel: 'Unpacking Groceries',
+    storyIntro: 'Your hands are busy unpacking groceries at the counter when your phone rings urgently.',
     timeOfDay: '04:30 PM',
     phaseLabel: 'Late Afternoon • Voice Call',
     channel: 'call',
@@ -237,6 +245,8 @@ export const SCENARIOS = [
   },
   {
     id: 'fake-bank',
+    settingLabel: 'Evening Lounge',
+    storyIntro: 'Winding down under the evening lamp, a flashing red bank warning interrupts your browsing.',
     timeOfDay: '07:10 PM',
     phaseLabel: 'Evening • Browser Pop-up',
     channel: 'browser',
@@ -289,6 +299,8 @@ export const SCENARIOS = [
   },
   {
     id: 'boss-combo',
+    settingLabel: 'Bedside Before Sleep',
+    storyIntro: 'Almost ready for bed in the warm night light when a bank call and SMS hit at the exact same moment.',
     timeOfDay: '09:45 PM',
     phaseLabel: 'Night • BOSS LEVEL (Combo Attack)',
     channel: 'combo',
