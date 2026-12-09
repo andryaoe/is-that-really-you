@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {
+  Box,
   ExternalLink,
   Eye,
   Heart,
@@ -7,23 +8,26 @@ import {
   MessageSquareWarning,
   PhoneCall,
   Shield,
+  Smartphone,
   Sparkles,
   Volume2,
   VolumeX,
   X,
 } from 'lucide-react';
 import { SCENARIOS } from './data/scenarios';
+import Scene3D from './components/Scene3D';
 import ScenarioView from './components/ScenarioView';
 import ResultView from './components/ResultView';
 import { playTone, stopVoiceClip } from './utils/sound';
 
 export default function App() {
-  const [screen, setScreen] = useState('home'); // 'home' | 'play' | 'result'
+  const [screen, setScreen] = useState('home'); // 'home' | 'story' | 'play' | 'result'
   const [stepIndex, setStepIndex] = useState(0);
   const [results, setResults] = useState([]);
   const [comfortMode, setComfortMode] = useState(false);
   const [isFamilyInvite, setIsFamilyInvite] = useState(false);
   const [muted, setMuted] = useState(false);
+  const [scene3dOn, setScene3dOn] = useState(true);
   const [showAbout, setShowAbout] = useState(false);
 
   useEffect(() => {
@@ -37,20 +41,36 @@ export default function App() {
   }, []);
 
   const currentScenario = SCENARIOS[stepIndex];
+  const isNightPhase = (screen === 'story' || screen === 'play') && stepIndex >= 4;
 
   const startGame = (forceComfort = null) => {
     if (forceComfort !== null) setComfortMode(forceComfort);
     setStepIndex(0);
     setResults([]);
+    setScreen(scene3dOn ? 'story' : 'play');
+    playTone('notify', muted);
+    if (typeof navigator !== 'undefined' && navigator.vibrate) {
+      navigator.vibrate([90, 50, 90]);
+    }
+  };
+
+  const openPhoneFromStory = () => {
     setScreen('play');
     playTone('tap', muted);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleScenarioComplete = (entry) => {
     const nextResults = [...results, entry];
     setResults(nextResults);
     if (stepIndex + 1 < SCENARIOS.length) {
-      setStepIndex(stepIndex + 1);
+      const nextIdx = stepIndex + 1;
+      setStepIndex(nextIdx);
+      setScreen(scene3dOn ? 'story' : 'play');
+      playTone('notify', muted);
+      if (typeof navigator !== 'undefined' && navigator.vibrate) {
+        navigator.vibrate(100);
+      }
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } else {
       setScreen('result');
@@ -66,33 +86,60 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-[#efe9dc] flex flex-col items-center">
-      <div className="w-full max-w-md min-h-screen flex flex-col">
+    <div
+      className={`min-h-screen relative flex flex-col items-center transition-colors duration-700 ${
+        scene3dOn ? 'bg-transparent' : isNightPhase ? 'bg-slate-900' : 'bg-[#efe9dc]'
+      }`}
+    >
+      {/* 3D Story Diorama Backdrop */}
+      <Scene3D screen={screen} stepIndex={stepIndex} enabled={scene3dOn} />
+
+      <div className="relative z-10 w-full max-w-md min-h-screen flex flex-col">
         {/* Top Game Navbar */}
-        <header className="sticky top-0 z-20 bg-[#efe9dc]/95 backdrop-blur border-b border-stone-300/80 px-4 py-2.5 flex items-center justify-between gap-2">
+        <header
+          className={`sticky top-0 z-20 backdrop-blur-md border-b px-3.5 py-2.5 flex items-center justify-between gap-2 transition-colors duration-500 ${
+            isNightPhase
+              ? 'bg-slate-900/80 border-slate-700/80 text-white'
+              : 'bg-[#f8f5f0]/80 border-stone-300/80 text-slate-900'
+          }`}
+        >
           <button
             type="button"
             onClick={goHome}
-            className="flex items-center gap-1.5 font-extrabold text-sm text-slate-900 hover:text-teal-700 transition"
+            className="flex items-center gap-1.5 font-extrabold text-sm hover:opacity-80 transition"
           >
             <div className="w-7 h-7 rounded-xl bg-teal-700 text-white flex items-center justify-center shadow-sm">
               <Shield className="w-4 h-4" />
             </div>
-            <span>Is That Really You?</span>
+            <span className="truncate">Is That Really You?</span>
           </button>
 
           <div className="flex items-center gap-1.5">
             <button
               type="button"
               onClick={() => setComfortMode((v) => !v)}
+              title="Toggle large text"
               className={`inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1.5 rounded-full border transition ${
                 comfortMode
                   ? 'bg-teal-700 text-white border-teal-700'
-                  : 'bg-white text-slate-700 border-stone-300'
+                  : 'bg-white/90 text-slate-700 border-stone-300'
               }`}
             >
               <Eye className="w-3.5 h-3.5" />
-              <span>{comfortMode ? 'Large: ON' : 'Aa'}</span>
+              <span>{comfortMode ? 'Large' : 'Aa'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setScene3dOn((v) => !v)}
+              title="Toggle 3D Story Scenes"
+              className={`inline-flex items-center gap-1 text-[11px] font-bold px-2 py-1.5 rounded-full border transition ${
+                scene3dOn
+                  ? 'bg-amber-600 text-white border-amber-600'
+                  : 'bg-white/90 text-slate-700 border-stone-300'
+              }`}
+            >
+              <Box className="w-3.5 h-3.5" />
+              <span>3D</span>
             </button>
             <button
               type="button"
@@ -101,7 +148,7 @@ export default function App() {
                 setMuted((v) => !v);
               }}
               aria-label="Toggle sound"
-              className="p-1.5 rounded-full bg-white border border-stone-300 text-slate-700 hover:bg-slate-100"
+              className="p-1.5 rounded-full bg-white/90 border border-stone-300 text-slate-700 hover:bg-slate-100"
             >
               {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
             </button>
@@ -109,25 +156,29 @@ export default function App() {
               type="button"
               onClick={() => setShowAbout(true)}
               aria-label="About this game"
-              className="p-1.5 rounded-full bg-white border border-stone-300 text-slate-700 hover:bg-slate-100"
+              className="p-1.5 rounded-full bg-white/90 border border-stone-300 text-slate-700 hover:bg-slate-100"
             >
               <Info className="w-4 h-4" />
             </button>
           </div>
         </header>
 
-        {/* Progress Bar During Gameplay */}
-        {screen === 'play' && (
+        {/* Progress Bar During Story & Gameplay */}
+        {(screen === 'story' || screen === 'play') && (
           <div className="px-4 pt-2.5 pb-1">
-            <div className="flex items-center justify-between text-[11px] font-bold text-slate-600 mb-1">
+            <div
+              className={`flex items-center justify-between text-[11px] font-bold mb-1 ${
+                isNightPhase ? 'text-amber-200' : 'text-slate-800'
+              }`}
+            >
               <span>
-                Round {stepIndex + 1} of {SCENARIOS.length} • {currentScenario.phaseLabel}
+                Scene {stepIndex + 1} of {SCENARIOS.length} • {currentScenario.timeOfDay}
               </span>
-              <span>{Math.round(((stepIndex + 1) / SCENARIOS.length) * 100)}%</span>
+              <span>{currentScenario.settingLabel}</span>
             </div>
-            <div className="w-full h-1.5 bg-stone-300/80 rounded-full overflow-hidden">
+            <div className="w-full h-1.5 bg-white/40 rounded-full overflow-hidden backdrop-blur-sm">
               <div
-                className="h-full bg-teal-700 transition-all duration-300 rounded-full"
+                className="h-full bg-teal-600 transition-all duration-300 rounded-full"
                 style={{ width: `${((stepIndex + 1) / SCENARIOS.length) * 100}%` }}
               />
             </div>
@@ -135,11 +186,11 @@ export default function App() {
         )}
 
         {/* MAIN CONTENT AREA */}
-        <main className="flex-1 px-3.5 pt-3">
+        <main className="flex-1 px-3.5 pt-3 flex flex-col">
           {screen === 'home' && (
-            <div className="space-y-4 pb-6">
+            <div className="space-y-4 pb-6 pt-2">
               {isFamilyInvite && (
-                <div className="bg-amber-50 border-2 border-amber-300 rounded-2xl p-3.5 text-sm text-amber-950 flex items-start gap-2.5">
+                <div className="bg-amber-50/95 backdrop-blur-md border-2 border-amber-300 rounded-2xl p-3.5 text-sm text-amber-950 flex items-start gap-2.5 shadow-sm">
                   <Heart className="w-5 h-5 text-rose-500 fill-rose-500 shrink-0 mt-0.5" />
                   <div>
                     <p className="font-bold">Family Safety Invite</p>
@@ -151,19 +202,18 @@ export default function App() {
               )}
 
               {/* Hero Card */}
-              <div className="bg-white border border-stone-200 rounded-3xl p-5 shadow-sm space-y-3 text-center">
+              <div className="bg-white/88 backdrop-blur-md border border-white/80 rounded-3xl p-5 shadow-lg space-y-3 text-center">
                 <div className="w-16 h-16 mx-auto rounded-2xl bg-teal-50 border border-teal-200 flex items-center justify-center">
                   <Shield className="w-9 h-9 text-teal-700" />
                 </div>
                 <span className="inline-block text-[11px] font-extrabold uppercase tracking-wider bg-teal-100 text-teal-900 px-3 py-1 rounded-full">
-                  4-Minute Phone Simulator • No Tech Jargon
+                  6 3D Story Moments + Phone Simulator
                 </span>
                 <h1 className="text-2xl sm:text-3xl font-black text-slate-900 leading-tight">
                   Is That Really You?
                 </h1>
-                <p className={`text-slate-600 ${comfortMode ? 'text-base' : 'text-sm'}`}>
-                  Spot <strong>AI voice clones</strong>, <strong>deepfake videos</strong>, and{' '}
-                  <strong>sneaky texts</strong> inside a simulated smartphone before tapping the wrong thing.
+                <p className={`text-slate-700 ${comfortMode ? 'text-base' : 'text-sm'}`}>
+                  Follow one day across <strong>6 everyday moments</strong>—from your front door to bedtime. When your phone buzzes, spot the AI scam!
                 </p>
 
                 <div className="pt-2 space-y-2.5">
@@ -172,7 +222,7 @@ export default function App() {
                     onClick={() => startGame(null)}
                     className="w-full bg-teal-700 hover:bg-teal-600 text-white font-extrabold py-4 px-5 rounded-2xl shadow-md transition text-base"
                   >
-                    Start Your Day Check →
+                    Start Your Day →
                   </button>
                   <button
                     type="button"
@@ -185,32 +235,69 @@ export default function App() {
               </div>
 
               {/* What You'll Encounter */}
-              <div className="bg-white border border-stone-200 rounded-3xl p-4 space-y-3">
-                <h2 className="text-xs font-extrabold uppercase tracking-wider text-slate-500">
+              <div className="bg-white/88 backdrop-blur-md border border-white/80 rounded-3xl p-4 shadow-md space-y-3">
+                <h2 className="text-xs font-extrabold uppercase tracking-wider text-slate-600">
                   6 Realistic Everyday Traps
                 </h2>
                 <div className="grid grid-cols-2 gap-2.5 text-xs">
-                  <div className="bg-slate-50 border border-slate-200 rounded-2xl p-3 space-y-1">
+                  <div className="bg-white/80 border border-stone-200 rounded-2xl p-3 space-y-1">
                     <PhoneCall className="w-4 h-4 text-rose-600" />
                     <p className="font-bold text-slate-900">AI Voice Clone</p>
                     <p className="text-slate-600">Panicked &ldquo;family&rdquo; asking for urgent cash.</p>
                   </div>
-                  <div className="bg-slate-50 border border-slate-200 rounded-2xl p-3 space-y-1">
+                  <div className="bg-white/80 border border-stone-200 rounded-2xl p-3 space-y-1">
                     <Sparkles className="w-4 h-4 text-purple-600" />
                     <p className="font-bold text-slate-900">Deepfake Video</p>
                     <p className="text-slate-600">Fake celebrity giveaway with bot comments.</p>
                   </div>
-                  <div className="bg-slate-50 border border-slate-200 rounded-2xl p-3 space-y-1">
+                  <div className="bg-white/80 border border-stone-200 rounded-2xl p-3 space-y-1">
                     <MessageSquareWarning className="w-4 h-4 text-amber-600" />
                     <p className="font-bold text-slate-900">Spoofed Links</p>
-                    <p className="text-slate-600">Delivery fees & fake bank login pop-ups.</p>
+                    <p className="text-slate-600">Delivery fees &amp; fake bank login pop-ups.</p>
                   </div>
-                  <div className="bg-slate-50 border border-slate-200 rounded-2xl p-3 space-y-1">
+                  <div className="bg-white/80 border border-stone-200 rounded-2xl p-3 space-y-1">
                     <Shield className="w-4 h-4 text-emerald-600" />
                     <p className="font-bold text-slate-900">Real vs. Fake</p>
                     <p className="text-slate-600">Learn to spot safe messages too!</p>
                   </div>
                 </div>
+              </div>
+            </div>
+          )}
+
+          {/* STORY CUTSCENE SCREEN (3D Scene clearly visible above!) */}
+          {screen === 'story' && (
+            <div className="flex-1 flex flex-col justify-between pb-5">
+              {/* Top Incoming Ping Pill */}
+              <div className="flex justify-center pt-1">
+                <div className="inline-flex items-center gap-2 bg-slate-900/90 text-white text-xs font-bold px-3.5 py-2 rounded-full shadow-lg animate-bounce">
+                  <Smartphone className="w-4 h-4 text-amber-400" />
+                  <span>Incoming {currentScenario.phaseLabel}</span>
+                </div>
+              </div>
+
+              {/* Open transparent window so 3D Character + Diorama shines in the middle! */}
+              <div className="flex-1 min-h-[270px]" />
+
+              {/* Bottom Story Caption & Pick-Up Button */}
+              <div className="bg-white/92 backdrop-blur-md border-2 border-white rounded-3xl p-4 shadow-xl space-y-3">
+                <div className="flex items-center justify-between text-xs font-extrabold uppercase tracking-wider text-teal-800">
+                  <span>{currentScenario.timeOfDay} • {currentScenario.settingLabel}</span>
+                  <span className="bg-amber-100 text-amber-900 px-2.5 py-0.5 rounded-full">
+                    {currentScenario.difficulty}
+                  </span>
+                </div>
+                <p className={`font-semibold text-slate-900 ${comfortMode ? 'text-lg' : 'text-base'}`}>
+                  {currentScenario.storyIntro}
+                </p>
+                <button
+                  type="button"
+                  onClick={openPhoneFromStory}
+                  className="w-full bg-teal-700 hover:bg-teal-600 text-white font-extrabold py-3.5 px-4 rounded-2xl shadow-md flex items-center justify-center gap-2 transition text-base"
+                >
+                  <Smartphone className="w-5 h-5" />
+                  <span>Check Your Phone →</span>
+                </button>
               </div>
             </div>
           )}
@@ -236,12 +323,18 @@ export default function App() {
         </main>
 
         {/* Persistent Footer */}
-        <footer className="bg-white/70 border-t border-stone-300/70 px-4 py-3 text-center text-[11px] text-slate-600 flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
+        <footer
+          className={`backdrop-blur-md border-t px-4 py-3 text-center text-[11px] flex flex-wrap items-center justify-center gap-x-3 gap-y-1 ${
+            isNightPhase
+              ? 'bg-slate-900/80 border-slate-700/80 text-slate-300'
+              : 'bg-white/75 border-stone-300/70 text-slate-600'
+          }`}
+        >
           <a
             href="https://poidh.xyz/base/bounty/1586"
             target="_blank"
             rel="noopener noreferrer"
-            className="font-semibold text-teal-700 hover:underline inline-flex items-center gap-1"
+            className="font-semibold text-teal-600 hover:underline inline-flex items-center gap-1"
           >
             poidh Bounty #1586 <ExternalLink className="w-3 h-3" />
           </a>
@@ -250,7 +343,7 @@ export default function App() {
             href="https://github.com/andryaoe/is-that-really-you"
             target="_blank"
             rel="noopener noreferrer"
-            className="font-semibold text-slate-700 hover:underline inline-flex items-center gap-1"
+            className="font-semibold hover:underline inline-flex items-center gap-1"
           >
             Open Source (GitHub) <ExternalLink className="w-3 h-3" />
           </a>
@@ -259,7 +352,7 @@ export default function App() {
 
       {/* About / Why We Built This Modal */}
       {showAbout && (
-        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-black/55 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl max-w-sm w-full p-5 space-y-3 shadow-xl">
             <div className="flex items-center justify-between">
               <h3 className="font-extrabold text-slate-900 text-base">
@@ -274,13 +367,13 @@ export default function App() {
               </button>
             </div>
             <p className="text-sm text-slate-600 leading-relaxed">
-              Built as an open-source, mobile-first educational game for{' '}
-              <strong>poidh Bounty #1586</strong>. Instead of scary technical jargon, it teaches everyday people, parents, and grandparents how to pause, inspect clues, and verify safely.
+              Built as an open-source, mobile-first 3D story &amp; smartphone simulator for{' '}
+              <strong>poidh Bounty #1586</strong>. Inspired by real consumer fraud warnings, it teaches everyday people and parents how to pause, inspect clues, and verify safely without jargon.
             </p>
             <div className="bg-slate-50 border border-slate-200 rounded-2xl p-3 text-xs text-slate-700 space-y-1">
+              <p>✅ 6 custom 3D story dioramas matching real-life scam moments.</p>
               <p>✅ 100% simulated &amp; safe — no real links or data collected.</p>
               <p>✅ Dynamic Open Graph score cards powered by Vercel OG.</p>
-              <p>✅ MIT Licensed open-source repository.</p>
             </div>
             <div className="flex gap-2 pt-1">
               <a
