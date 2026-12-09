@@ -1,8 +1,5 @@
 import { ImageResponse } from '@vercel/og';
 
-export const config = {
-  runtime: 'edge',
-};
 
 const h = (type, props = {}, ...children) => {
   const flat = children.flat().filter((c) => c !== null && c !== undefined && c !== false);
@@ -17,7 +14,7 @@ const h = (type, props = {}, ...children) => {
   };
 };
 
-export default async function handler(request) {
+export async function GET(request) {
   try {
     const { searchParams } = new URL(request.url);
     const score = searchParams.get('score');
