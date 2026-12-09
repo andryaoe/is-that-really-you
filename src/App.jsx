@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import {
-  BatteryCharging,
   ExternalLink,
   Eye,
   Heart,
@@ -11,7 +10,6 @@ import {
   Sparkles,
   Volume2,
   VolumeX,
-  Wifi,
   X,
 } from 'lucide-react';
 import { SCENARIOS } from './data/scenarios';
@@ -68,44 +66,34 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-[#eae3d5] sm:py-6 sm:px-4 flex flex-col items-center justify-start">
-      {/* Simulated Phone Shell */}
-      <div className="w-full max-w-md min-h-screen sm:min-h-[820px] bg-[#f8f5f0] sm:rounded-[2.5rem] sm:border-[8px] sm:border-slate-900 sm:shadow-2xl flex flex-col overflow-hidden">
-        {/* Top Phone Status Bar */}
-        <div className="bg-slate-900 text-white px-5 py-2.5 flex items-center justify-between text-xs font-semibold">
-          <span className="font-mono">
-            {screen === 'play' ? currentScenario.timeOfDay : '08:00 AM'}
-          </span>
+    <div className="min-h-screen bg-[#efe9dc] flex flex-col items-center">
+      <div className="w-full max-w-md min-h-screen flex flex-col">
+        {/* Top Game Navbar */}
+        <header className="sticky top-0 z-20 bg-[#efe9dc]/95 backdrop-blur border-b border-stone-300/80 px-4 py-2.5 flex items-center justify-between gap-2">
           <button
             type="button"
             onClick={goHome}
-            className="flex items-center gap-1.5 font-bold tracking-tight hover:text-teal-300 transition"
+            className="flex items-center gap-1.5 font-extrabold text-sm text-slate-900 hover:text-teal-700 transition"
           >
-            <Shield className="w-3.5 h-3.5 text-teal-400" />
+            <div className="w-7 h-7 rounded-xl bg-teal-700 text-white flex items-center justify-center shadow-sm">
+              <Shield className="w-4 h-4" />
+            </div>
             <span>Is That Really You?</span>
-          </button>
-          <div className="flex items-center gap-2 text-slate-300">
-            <Wifi className="w-3.5 h-3.5" />
-            <BatteryCharging className="w-4 h-4 text-emerald-400" />
-          </div>
-        </div>
-
-        {/* Quick Accessibility & Controls Bar */}
-        <div className="bg-white/80 backdrop-blur border-b border-slate-200 px-4 py-2 flex items-center justify-between gap-2">
-          <button
-            type="button"
-            onClick={() => setComfortMode((v) => !v)}
-            className={`inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1.5 rounded-full border transition ${
-              comfortMode
-                ? 'bg-teal-700 text-white border-teal-700'
-                : 'bg-white text-slate-700 border-slate-300'
-            }`}
-          >
-            <Eye className="w-3.5 h-3.5" />
-            <span>{comfortMode ? 'Large Text: ON' : 'Aa Comfort Mode'}</span>
           </button>
 
           <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setComfortMode((v) => !v)}
+              className={`inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1.5 rounded-full border transition ${
+                comfortMode
+                  ? 'bg-teal-700 text-white border-teal-700'
+                  : 'bg-white text-slate-700 border-stone-300'
+              }`}
+            >
+              <Eye className="w-3.5 h-3.5" />
+              <span>{comfortMode ? 'Large: ON' : 'Aa'}</span>
+            </button>
             <button
               type="button"
               onClick={() => {
@@ -113,7 +101,7 @@ export default function App() {
                 setMuted((v) => !v);
               }}
               aria-label="Toggle sound"
-              className="p-1.5 rounded-full bg-white border border-slate-300 text-slate-700 hover:bg-slate-100"
+              className="p-1.5 rounded-full bg-white border border-stone-300 text-slate-700 hover:bg-slate-100"
             >
               {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
             </button>
@@ -121,25 +109,25 @@ export default function App() {
               type="button"
               onClick={() => setShowAbout(true)}
               aria-label="About this game"
-              className="p-1.5 rounded-full bg-white border border-slate-300 text-slate-700 hover:bg-slate-100"
+              className="p-1.5 rounded-full bg-white border border-stone-300 text-slate-700 hover:bg-slate-100"
             >
               <Info className="w-4 h-4" />
             </button>
           </div>
-        </div>
+        </header>
 
         {/* Progress Bar During Gameplay */}
         {screen === 'play' && (
-          <div className="px-4 pt-3 pb-1">
-            <div className="flex items-center justify-between text-[11px] font-bold text-slate-500 mb-1">
+          <div className="px-4 pt-2.5 pb-1">
+            <div className="flex items-center justify-between text-[11px] font-bold text-slate-600 mb-1">
               <span>
-                Notification {stepIndex + 1} of {SCENARIOS.length}
+                Round {stepIndex + 1} of {SCENARIOS.length} • {currentScenario.phaseLabel}
               </span>
-              <span>{Math.round(((stepIndex + 1) / SCENARIOS.length) * 100)}% of Day</span>
+              <span>{Math.round(((stepIndex + 1) / SCENARIOS.length) * 100)}%</span>
             </div>
-            <div className="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
+            <div className="w-full h-1.5 bg-stone-300/80 rounded-full overflow-hidden">
               <div
-                className="h-full bg-teal-600 transition-all duration-300 rounded-full"
+                className="h-full bg-teal-700 transition-all duration-300 rounded-full"
                 style={{ width: `${((stepIndex + 1) / SCENARIOS.length) * 100}%` }}
               />
             </div>
@@ -147,9 +135,9 @@ export default function App() {
         )}
 
         {/* MAIN CONTENT AREA */}
-        <main className="flex-1 px-4 pt-4 overflow-y-auto">
+        <main className="flex-1 px-3.5 pt-3">
           {screen === 'home' && (
-            <div className="space-y-5 pb-6">
+            <div className="space-y-4 pb-6">
               {isFamilyInvite && (
                 <div className="bg-amber-50 border-2 border-amber-300 rounded-2xl p-3.5 text-sm text-amber-950 flex items-start gap-2.5">
                   <Heart className="w-5 h-5 text-rose-500 fill-rose-500 shrink-0 mt-0.5" />
@@ -163,7 +151,7 @@ export default function App() {
               )}
 
               {/* Hero Card */}
-              <div className="bg-white border-2 border-slate-200 rounded-3xl p-5 shadow-sm space-y-3 text-center">
+              <div className="bg-white border border-stone-200 rounded-3xl p-5 shadow-sm space-y-3 text-center">
                 <div className="w-16 h-16 mx-auto rounded-2xl bg-teal-50 border border-teal-200 flex items-center justify-center">
                   <Shield className="w-9 h-9 text-teal-700" />
                 </div>
@@ -174,8 +162,8 @@ export default function App() {
                   Is That Really You?
                 </h1>
                 <p className={`text-slate-600 ${comfortMode ? 'text-base' : 'text-sm'}`}>
-                  Can you survive one day on your phone? Spot <strong>AI voice clones</strong>,{' '}
-                  <strong>deepfake videos</strong>, and <strong>sneaky texts</strong> before tapping the wrong thing.
+                  Spot <strong>AI voice clones</strong>, <strong>deepfake videos</strong>, and{' '}
+                  <strong>sneaky texts</strong> inside a simulated smartphone before tapping the wrong thing.
                 </p>
 
                 <div className="pt-2 space-y-2.5">
@@ -197,7 +185,7 @@ export default function App() {
               </div>
 
               {/* What You'll Encounter */}
-              <div className="bg-white border border-slate-200 rounded-3xl p-4 space-y-3">
+              <div className="bg-white border border-stone-200 rounded-3xl p-4 space-y-3">
                 <h2 className="text-xs font-extrabold uppercase tracking-wider text-slate-500">
                   6 Realistic Everyday Traps
                 </h2>
@@ -248,7 +236,7 @@ export default function App() {
         </main>
 
         {/* Persistent Footer */}
-        <footer className="bg-white border-t border-slate-200 px-4 py-3 text-center text-[11px] text-slate-500 flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
+        <footer className="bg-white/70 border-t border-stone-300/70 px-4 py-3 text-center text-[11px] text-slate-600 flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
           <a
             href="https://poidh.xyz/base/bounty/1586"
             target="_blank"
