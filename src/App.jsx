@@ -10,11 +10,12 @@ import {
   Shield,
   Smartphone,
   Sparkles,
+  Trophy,
   Volume2,
   VolumeX,
   X,
 } from 'lucide-react';
-import { SCENARIOS } from './data/scenarios';
+import { buildGameRun } from './data/scenarios';
 import Scene3D from './components/Scene3D';
 import ScenarioView from './components/ScenarioView';
 import ResultView from './components/ResultView';
@@ -22,6 +23,8 @@ import { playTone, stopVoiceClip } from './utils/sound';
 
 export default function App() {
   const [screen, setScreen] = useState('home'); // 'home' | 'story' | 'play' | 'result'
+  const [runIndex, setRunIndex] = useState(0);
+  const [runScenarios, setRunScenarios] = useState(() => buildGameRun(0));
   const [stepIndex, setStepIndex] = useState(0);
   const [results, setResults] = useState([]);
   const [comfortMode, setComfortMode] = useState(false);
@@ -29,6 +32,8 @@ export default function App() {
   const [muted, setMuted] = useState(false);
   const [scene3dOn, setScene3dOn] = useState(true);
   const [showAbout, setShowAbout] = useState(false);
+  const [bestScore, setBestScore] = useState(0);
+  const [playCount, setPlayCount] = useState(0);
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -37,14 +42,25 @@ export default function App() {
         setComfortMode(true);
         setIsFamilyInvite(true);
       }
+      try {
+        setBestScore(Number(localStorage.getItem('itry_best_score') || 0));
+        setPlayCount(Number(localStorage.getItem('itry_play_count') || 0));
+      } catch {
+        // ignore storage errors
+      }
     }
   }, []);
 
-  const currentScenario = SCENARIOS[stepIndex];
+  const currentScenario = runScenarios[stepIndex] || runScenarios[0];
   const isNightPhase = (screen === 'story' || screen === 'play') && stepIndex >= 4;
 
-  const startGame = (forceComfort = null) => {
+  const startGame = (forceComfort = null, nextRun = false) => {
     if (forceComfort !== null) setComfortMode(forceComfort);
+    const targetRunIdx = nextRun ? runIndex + 1 : runIndex;
+    if (nextRun) {
+      setRunIndex(targetRunIdx);
+    }
+    setRunScenarios(buildGameRun(targetRunIdx));
     setStepIndex(0);
     setResults([]);
     setScreen(scene3dOn ? 'story' : 'play');
@@ -63,7 +79,7 @@ export default function App() {
   const handleScenarioComplete = (entry) => {
     const nextResults = [...results, entry];
     setResults(nextResults);
-    if (stepIndex + 1 < SCENARIOS.length) {
+    if (stepIndex + 1 < runScenarios.length) {
       const nextIdx = stepIndex + 1;
       setStepIndex(nextIdx);
       setScreen(scene3dOn ? 'story' : 'play');
@@ -73,6 +89,26 @@ export default function App() {
       }
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } else {
+      const correctCount = nextResults.filter((r) => r.correct).length;
+      const cluesFound = nextResults.reduce((sum, r) => sum + r.cluesFound, 0);
+      const totalClues = nextResults.reduce((sum, r) => sum + r.totalClues, 0);
+      const finalScore = Math.min(
+        100,
+        Math.round(
+          (correctCount / Math.max(1, runScenarios.length)) * 85 +
+            (correctCount > 0 ? (cluesFound / Math.max(1, totalClues)) * 15 : 0)
+        )
+      );
+      const nextBest = Math.max(bestScore, finalScore);
+      const nextPlays = playCount + 1;
+      setBestScore(nextBest);
+      setPlayCount(nextPlays);
+      try {
+        localStorage.setItem('itry_best_score', String(nextBest));
+        localStorage.setItem('itry_play_count', String(nextPlays));
+      } catch {
+        // ignore storage errors
+      }
       setScreen('result');
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
@@ -172,14 +208,14 @@ export default function App() {
               }`}
             >
               <span>
-                Scene {stepIndex + 1} of {SCENARIOS.length} • {currentScenario.timeOfDay}
+                Scene {stepIndex + 1} of {runScenarios.length} • {currentScenario.timeOfDay}
               </span>
               <span>{currentScenario.settingLabel}</span>
             </div>
             <div className="w-full h-1.5 bg-white/40 rounded-full overflow-hidden backdrop-blur-sm">
               <div
                 className="h-full bg-teal-600 transition-all duration-300 rounded-full"
-                style={{ width: `${((stepIndex + 1) / SCENARIOS.length) * 100}%` }}
+                style={{ width: `${((stepIndex + 1) / runScenarios.length) * 100}%` }}
               />
             </div>
           </div>
@@ -188,7 +224,7 @@ export default function App() {
         {/* MAIN CONTENT AREA */}
         <main className="flex-1 px-3.5 pt-3 flex flex-col">
           {screen === 'home' && (
-            <div className="space-y-4 pb-6 pt-2">
+            <div className="space-y-4 pb-6 pt-1">
               {isFamilyInvite && (
                 <div className="bg-amber-50/95 backdrop-blur-md border-2 border-amber-300 rounded-2xl p-3.5 text-sm text-amber-950 flex items-start gap-2.5 shadow-sm">
                   <Heart className="w-5 h-5 text-rose-500 fill-rose-500 shrink-0 mt-0.5" />
@@ -203,12 +239,19 @@ export default function App() {
 
               {/* Hero Card */}
               <div className="bg-white/88 backdrop-blur-md border border-white/80 rounded-3xl p-5 shadow-lg space-y-3 text-center">
-                <div className="w-16 h-16 mx-auto rounded-2xl bg-teal-50 border border-teal-200 flex items-center justify-center">
-                  <Shield className="w-9 h-9 text-teal-700" />
+                <div className="w-14 h-14 mx-auto rounded-2xl bg-teal-50 border border-teal-200 flex items-center justify-center">
+                  <Shield className="w-8 h-8 text-teal-700" />
                 </div>
-                <span className="inline-block text-[11px] font-extrabold uppercase tracking-wider bg-teal-100 text-teal-900 px-3 py-1 rounded-full">
-                  6 3D Story Moments + Phone Simulator
-                </span>
+                <div className="flex flex-wrap justify-center gap-1.5">
+                  <span className="inline-block text-[11px] font-extrabold uppercase tracking-wider bg-teal-100 text-teal-900 px-3 py-1 rounded-full">
+                    6 3D Story Moments • 12 Scenarios
+                  </span>
+                  {bestScore > 0 && (
+                    <span className="inline-flex items-center gap-1 text-[11px] font-extrabold bg-amber-100 text-amber-900 px-2.5 py-1 rounded-full">
+                      <Trophy className="w-3 h-3" /> Best: {bestScore}%
+                    </span>
+                  )}
+                </div>
                 <h1 className="text-2xl sm:text-3xl font-black text-slate-900 leading-tight">
                   Is That Really You?
                 </h1>
@@ -216,17 +259,17 @@ export default function App() {
                   Follow one day across <strong>6 everyday moments</strong>—from your front door to bedtime. When your phone buzzes, spot the AI scam!
                 </p>
 
-                <div className="pt-2 space-y-2.5">
+                <div className="pt-1.5 space-y-2">
                   <button
                     type="button"
-                    onClick={() => startGame(null)}
+                    onClick={() => startGame(null, false)}
                     className="w-full bg-teal-700 hover:bg-teal-600 text-white font-extrabold py-4 px-5 rounded-2xl shadow-md transition text-base"
                   >
                     Start Your Day →
                   </button>
                   <button
                     type="button"
-                    onClick={() => startGame(true)}
+                    onClick={() => startGame(true, false)}
                     className="w-full bg-amber-100 hover:bg-amber-200 text-amber-950 font-bold py-3 px-4 rounded-2xl transition text-sm"
                   >
                     Start in Parent / Large-Text Mode
@@ -237,23 +280,23 @@ export default function App() {
               {/* What You'll Encounter */}
               <div className="bg-white/88 backdrop-blur-md border border-white/80 rounded-3xl p-4 shadow-md space-y-3">
                 <h2 className="text-xs font-extrabold uppercase tracking-wider text-slate-600">
-                  6 Realistic Everyday Traps
+                  Realistic 2026 Threats Inside
                 </h2>
                 <div className="grid grid-cols-2 gap-2.5 text-xs">
                   <div className="bg-white/80 border border-stone-200 rounded-2xl p-3 space-y-1">
                     <PhoneCall className="w-4 h-4 text-rose-600" />
                     <p className="font-bold text-slate-900">AI Voice Clone</p>
-                    <p className="text-slate-600">Panicked &ldquo;family&rdquo; asking for urgent cash.</p>
+                    <p className="text-slate-600">Test callers with your Family Safe Word.</p>
                   </div>
                   <div className="bg-white/80 border border-stone-200 rounded-2xl p-3 space-y-1">
                     <Sparkles className="w-4 h-4 text-purple-600" />
                     <p className="font-bold text-slate-900">Deepfake Video</p>
-                    <p className="text-slate-600">Fake celebrity giveaway with bot comments.</p>
+                    <p className="text-slate-600">Spot glitchy AI faces &amp; bot comments.</p>
                   </div>
                   <div className="bg-white/80 border border-stone-200 rounded-2xl p-3 space-y-1">
                     <MessageSquareWarning className="w-4 h-4 text-amber-600" />
-                    <p className="font-bold text-slate-900">Spoofed Links</p>
-                    <p className="text-slate-600">Delivery fees &amp; fake bank login pop-ups.</p>
+                    <p className="font-bold text-slate-900">QR &amp; Spoof Links</p>
+                    <p className="text-slate-600">Doorstep QR traps, tasks &amp; fake banks.</p>
                   </div>
                   <div className="bg-white/80 border border-stone-200 rounded-2xl p-3 space-y-1">
                     <Shield className="w-4 h-4 text-emerald-600" />
@@ -265,21 +308,21 @@ export default function App() {
             </div>
           )}
 
-          {/* STORY CUTSCENE SCREEN (3D Scene clearly visible above!) */}
+          {/* STORY CUTSCENE SCREEN (3D Scene clearly visible & rotatable!) */}
           {screen === 'story' && (
             <div className="flex-1 flex flex-col justify-between pb-5">
-              {/* Top Incoming Ping Pill */}
-              <div className="flex justify-center pt-1">
+              <div className="flex flex-col items-center gap-1.5 pt-1">
                 <div className="inline-flex items-center gap-2 bg-slate-900/90 text-white text-xs font-bold px-3.5 py-2 rounded-full shadow-lg animate-bounce">
                   <Smartphone className="w-4 h-4 text-amber-400" />
                   <span>Incoming {currentScenario.phaseLabel}</span>
                 </div>
+                <span className="text-[10px] font-bold bg-white/75 backdrop-blur px-2.5 py-0.5 rounded-full text-slate-700 shadow-sm">
+                  ↔ Drag left or right to look around 3D scene
+                </span>
               </div>
 
-              {/* Open transparent window so 3D Character + Diorama shines in the middle! */}
-              <div className="flex-1 min-h-[270px]" />
+              <div className="flex-1 min-h-[265px]" />
 
-              {/* Bottom Story Caption & Pick-Up Button */}
               <div className="bg-white/92 backdrop-blur-md border-2 border-white rounded-3xl p-4 shadow-xl space-y-3">
                 <div className="flex items-center justify-between text-xs font-extrabold uppercase tracking-wider text-teal-800">
                   <span>{currentScenario.timeOfDay} • {currentScenario.settingLabel}</span>
@@ -314,10 +357,12 @@ export default function App() {
           {screen === 'result' && (
             <ResultView
               results={results}
-              totalScenarios={SCENARIOS.length}
+              totalScenarios={runScenarios.length}
               comfortMode={comfortMode}
-              onRestart={() => startGame(null)}
-              onStartFamilyMode={() => startGame(true)}
+              bestScore={bestScore}
+              playCount={playCount}
+              onRestart={() => startGame(null, true)}
+              onStartFamilyMode={() => startGame(true, true)}
             />
           )}
         </main>
@@ -371,8 +416,8 @@ export default function App() {
               <strong>poidh Bounty #1586</strong>. Inspired by real consumer fraud warnings, it teaches everyday people and parents how to pause, inspect clues, and verify safely without jargon.
             </p>
             <div className="bg-slate-50 border border-slate-200 rounded-2xl p-3 text-xs text-slate-700 space-y-1">
-              <p>✅ 6 custom 3D story dioramas matching real-life scam moments.</p>
-              <p>✅ 100% simulated &amp; safe — no real links or data collected.</p>
+              <p>✅ 6 custom 3D story dioramas + 12 replayable 2026 scenarios.</p>
+              <p>✅ Interactive Answer/Decline calls &amp; Family Safe Word test.</p>
               <p>✅ Dynamic Open Graph score cards powered by Vercel OG.</p>
             </div>
             <div className="flex gap-2 pt-1">
